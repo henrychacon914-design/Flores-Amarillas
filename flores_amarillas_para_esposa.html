@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Flores Amarillas — Para mi esposa</title>
+  <style>
+    :root{
+      --bg:#0b0f1a;
+      --leaf:#2a7a3a;
+      --stem:#1f5f2f;
+      --petal:#ffeb3b; /* amarillo brillante estilo TikTok */
+      --center:#f9a825;
+    }
+    html,body{height:100%;margin:0;font-family:'Poppins',system-ui,Segoe UI,Helvetica,Arial}
+    body{background: radial-gradient(circle at center, #1a1a2e 0%, var(--bg) 100%);display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden}
+    .stage{width:100%;height:100vh;overflow:hidden;position:relative}
+    svg{display:block;width:100%;height:100%}
+
+    /* Animaciones trendy */
+    @keyframes sway {0%{transform: translateY(0) rotate(-2deg)}50%{transform: translateY(-8px) rotate(4deg)}100%{transform: translateY(0) rotate(-2deg)}}
+    @keyframes pulse {0%{transform: scale(1)}50%{transform: scale(1.08)}100%{transform: scale(1)}}
+    @keyframes glow {0%{filter:drop-shadow(0 0 4px #ffd54a)}50%{filter:drop-shadow(0 0 14px #fff176)}100%{filter:drop-shadow(0 0 4px #ffd54a)}}
+
+    .flower{transform-origin: center;animation:glow 3s ease-in-out infinite;}
+    .flower:hover{transform: scale(1.1)}
+    .center{mix-blend-mode: multiply}
+
+    .ui{position:absolute;left:16px;top:16px;background:rgba(255,255,255,0.06);backdrop-filter: blur(6px);padding:10px 12px;border-radius:10px;font-size:14px;color:#fff}
+    .ui small{opacity:0.85;display:block}
+
+    /* Modal PIN */
+    .modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(2,6,23,0.7),rgba(2,6,23,0.9));backdrop-filter: blur(6px);z-index:999}
+    .card{background:rgba(255,255,255,0.05);padding:24px;border-radius:14px;min-width:320px;max-width:420px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.7);text-align:center;animation:glow 4s ease-in-out infinite alternate}
+    .card h2{margin:0 0 8px;font-weight:600}
+    .card p{margin:0 0 16px;opacity:0.9}
+    .pin-input{font-size:22px;letter-spacing:8px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.25);color:#fff;width:100%;text-align:center}
+    .btn{margin-top:14px;padding:10px 14px;border-radius:10px;border:0;background:#ffeb3b;color:#222;font-weight:700;cursor:pointer}
+    .btn:hover{background:#fff176}
+    .link{background:none;border:0;color:#ffd54a;cursor:pointer;margin-top:10px}
+    .hint{opacity:0.85;font-size:13px;margin-top:12px}
+    .shake{animation:shake 0.45s}
+    @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+    @media (max-width:600px){.card{min-width:260px}.ui{font-size:13px;padding:8px}}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage" role="img" aria-label="Campo de flores amarillas animadas">
+    <div class="ui">Flores amarillas — Para ti amor<br><small>Introduce nuestro aniversario como PIN</small></div>
+
+    <svg id="garden" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="false">
+      <rect x="0" y="520" width="1000" height="180" fill="url(#groundGrad)" />
+      <defs>
+        <linearGradient id="groundGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#08471a" /><stop offset="100%" stop-color="#052210" /></linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Modal para PIN -->
+    <div class="modal" id="modal">
+      <div class="card" id="card">
+        <h2 id="cardTitle">Introduce el PIN</h2>
+        <p id="cardText">Escribe nuestro aniversario (ej: 17092020).</p>
+        <input id="pin" class="pin-input" inputmode="numeric" maxlength="12" placeholder="••••" />
+        <div>
+          <button class="btn" id="submit">Enviar</button>
+        </div>
+        <button class="link" id="toggleMode">Configurar/Cambiar PIN</button>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const svg = document.getElementById('garden');
+    const modal = document.getElementById('modal');
+    const pinInput = document.getElementById('pin');
+    const submit = document.getElementById('submit');
+    const toggleMode = document.getElementById('toggleMode');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardText = document.getElementById('cardText');
+    const hint = document.getElementById('hint');
+    const KEY = 'flores_anniv_pin_v2';
+
+    let stored = localStorage.getItem(KEY);
+    let setupMode = (stored === null);
+
+    function setMode(s){
+      setupMode = s;
+      if(setupMode){
+        cardTitle.textContent = 'Configurar PIN';
+        cardText.textContent = 'Introduce la fecha de aniversario como un número corrido (ej: 17092020).';
+        submit.textContent = 'Guardar PIN';
+        hint.textContent = 'Este PIN se usará para mostrar las flores.';
+      } else {
+        cardTitle.textContent = 'Introduce el PIN';
+        cardText.textContent = 'Escribe nuestro aniversario (ej: 17092020).';
+        submit.textContent = 'Enviar';
+        hint.textContent = '';
+      }
+      pinInput.value = '';
+      pinInput.focus();
+    }
+
+    toggleMode.addEventListener('click', ()=> setMode(!setupMode));
+
+    function normalizePin(s){return (s||'').replace(/[^0-9]/g,'').trim();}
+
+    submit.addEventListener('click', ()=>{
+      const val = normalizePin(pinInput.value);
+      if(!val){ pinFail('Introduce solo números.'); return; }
+
+      if(setupMode){
+        localStorage.setItem(KEY, val);
+        stored = val;
+        setMode(false);
+        cardText.textContent = 'PIN guardado ✅ Ahora prueba introduciéndolo.';
+        return;
+      }
+
+      if(stored && val === stored){ unlock(); }
+      else { pinFail('PIN incorrecto ❌'); }
+    });
+
+    pinInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') submit.click(); });
+
+    function pinFail(msg){
+      hint.textContent = msg;
+      const c = document.getElementById('card');
+      c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+      pinInput.value = '';
+      pinInput.focus();
+    }
+
+    function unlock(){
+      modal.style.display = 'none';
+      generateGarden();
+    }
+
+    setMode(setupMode);
+
+    // GENERAR FLORES estilo TikTok
+    const COUNT = 24; const PETALS = 10;
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function createFlower(cx, cy, size, petals){
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g'); g.classList.add('flower');
+      const swayDur = (rand(5,12)).toFixed(2) + 's'; const delay = (rand(-6,6)).toFixed(2) + 's'; const pulseDur = (rand(3,6)).toFixed(2) + 's';
+      g.style.animation = `sway ${swayDur} ease-in-out ${delay} infinite, glow 4s ease-in-out infinite`;
+      g.setAttribute('transform', `translate(${cx},${cy}) rotate(${rand(-6,6)})`);
+
+      const stem = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      stem.setAttribute('x', -size*0.04); stem.setAttribute('y', 0);
+      stem.setAttribute('width', size*0.08); stem.setAttribute('height', size*1.8);
+      stem.setAttribute('rx', size*0.04); stem.setAttribute('fill', 'var(--stem)'); g.appendChild(stem);
+
+      for(let i=0;i<2;i++){ const leaf = document.createElementNS('http://www.w3.org/2000/svg','ellipse'); const lx = (i===0)?-size*0.4:size*0.4; const ly = size*0.7 + i*size*0.25; leaf.setAttribute('cx', lx); leaf.setAttribute('cy', ly); leaf.setAttribute('rx', size*0.28); leaf.setAttribute('ry', size*0.16); leaf.setAttribute('transform', `rotate(${i===0?-30:30} ${lx} ${ly})`); leaf.setAttribute('fill', 'var(--leaf)'); g.appendChild(leaf);} 
+
+      const petalGroup = document.createElementNS('http://www.w3.org/2000/svg','g');
+      for(let i=0;i<petals;i++){ const angle = (360/petals)*i; const petal = document.createElementNS('http://www.w3.org/2000/svg','ellipse'); petal.setAttribute('cx', 0); petal.setAttribute('cy', -size*0.28); petal.setAttribute('rx', size*0.3); petal.setAttribute('ry', size*0.52); petal.setAttribute('transform', `rotate(${angle})`); petal.setAttribute('fill', 'var(--petal)'); petal.setAttribute('stroke', 'rgba(255,255,255,0.2)'); petal.setAttribute('stroke-width', Math.max(0.3, size*0.02)); petalGroup.appendChild(petal);} 
+      petalGroup.style.animation = `pulse ${pulseDur} ease-in-out ${delay} infinite`;
+      g.appendChild(petalGroup);
+
+      const center = document.createElementNS('http://www.w3.org/2000/svg','circle'); center.setAttribute('cx', 0); center.setAttribute('cy', -size*0.05); center.setAttribute('r', Math.max(5, size*0.2)); center.setAttribute('fill', 'var(--center)'); center.classList.add('center'); g.appendChild(center);
+
+      const shadow = document.createElementNS('http://www.w3.org/2000/svg','ellipse'); shadow.setAttribute('cx', 0); shadow.setAttribute('cy', size*1.95); shadow.setAttribute('rx', size*0.6); shadow.setAttribute('ry', size*0.14); shadow.setAttribute('fill', 'rgba(0,0,0,0.25)'); shadow.setAttribute('transform', 'scale(1,0.6)'); g.appendChild(shadow);
+      return g;
+    }
+
+    function generateGarden(){
+      [...svg.querySelectorAll('g.flower')].forEach(n=>n.remove());
+      for(let i=0;i<COUNT;i++){
+        const size = rand(22,50);
+        const x = rand(60,940);
+        const y = rand(400 - size*0.5, 520 - size*0.5);
+        const f = createFlower(x,y,size,PETALS);
+        svg.appendChild(f);
+      }
+    }
+
+    document.addEventListener('mousemove', e=>{ const w = window.innerWidth; const h = window.innerHeight; const nx = (e.clientX - w/2)/w*8; const ny = (e.clientY - h/2)/h*8; svg.style.transform = `translate(${-nx}px, ${-ny}px)`; });
+
+    document.querySelector('.stage').addEventListener('click', (ev)=>{ if(ev.target.closest('.card')) return; if(modal.style.display==='none') generateGarden(); });
+
+    document.querySelector('.stage').setAttribute('tabindex','0');
+    document.querySelector('.stage').addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' ') { if(modal.style.display==='none') generateGarden(); else submit.click(); } });
+  </script>
+</body>
+</html>
